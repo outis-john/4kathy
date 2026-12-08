@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kathy 的备忘录</title>
+<meta name="claude:search" content="一个黑底极简风格的个人备忘录网站，像精品花艺工作室的官网：英文大标题配中文正文，首页是长滚动页，有大图首屏、错落的餐厅展示卡、口味时间线、拼贴式分类入口和生日横幅。点进去是吃喝、酒吧、旅行和生日三个清单页，可以勾选、添加、删除条目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,200;0,400;0,500;0,700;0,800;1,300&family=Instrument+Serif:ital@1&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 克制、安静、像精品工作室的作品档案
+   IDEA 一本关于她的私人档案：每个系列是一件被收藏的作品
+   PICTURE 首屏右侧大照片从黑暗里浮出来；下面是错落的作品卡和拼贴入口
+   COLOUR 近黑底，纯白字，灰色说明，一点鼠尾草绿只给衬线斜体
+   TYPE Inter Tight 粗体 + 细斜体做英文大标题，思源黑体做中文正文，Instrument Serif 斜体点缀
+   LAYOUT 内容最宽 1120；首屏左文右图，手机上图在上；其余区块全宽，大量留白 */
+:root{color-scheme:dark;--bg:#0b0b0c;--ink:#f5f5f3;--soft:#9b9b9f;--dim:#6b6b70;--line:rgba(255,255,255,.09);--tile:#131315;--sage:#8fae8a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Inter Tight","Noto Sans SC","PingFang SC",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans SC",sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin:0}
+em.it{font-style:italic;font-weight:300;letter-spacing:-.04em;color:#cfcfd2}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,20px)}
+.sec{padding-block:clamp(64px,9vw,128px)}
+.lead{color:var(--soft);max-width:30em;margin:14px 0 0;font-size:15px}
+.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 26px;border-radius:999px;background:var(--ink);color:#0b0b0c;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.ghost{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.arrow{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1d1d20;font-size:13px}
+.ph{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px;background:#1a1a1d}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.loader{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;transition:opacity .7s ease,visibility .7s}
+.loader.off{opacity:0;visibility:hidden;pointer-events:none}
+.lw{font:200 clamp(20px,4.2vw,42px)/1.2 "Inter Tight",sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--ink);white-space:nowrap;padding-left:.34em;max-width:92vw;overflow:hidden}
+.lw span{display:inline-block;clip-path:inset(0 100% 0 0);animation:wr .45s cubic-bezier(.65,0,.25,1) forwards}
+@keyframes wr{to{clip-path:inset(0 0 0 0)}}
+.lsub{position:absolute;left:0;right:0;top:calc(50% + clamp(28px,4vw,44px));text-align:center;font:italic 18px/1 "Instrument Serif",serif;color:var(--sage);opacity:0;animation:fi .8s ease forwards}
+@keyframes fi{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.loader{display:none}}
+</style>
+<div class="loader" id="loader" aria-hidden="true"><div class="lw" id="lw"></div><div class="lsub" id="lsub"></div></div>
+
+<style>
+nav{position:fixed;top:0;left:0;right:0;z-index:10;background:linear-gradient(#0b0b0cee,#0b0b0c00)}
+nav .wrap{display:flex;align-items:center;gap:12px 28px;min-height:72px;flex-wrap:wrap}
+.logo{font:800 21px/1 "Inter Tight",sans-serif;letter-spacing:-.04em;color:var(--ink);text-decoration:none;margin-right:auto;display:flex;gap:8px;align-items:center}
+.links{display:flex;gap:4px 22px;flex-wrap:wrap;margin-right:auto}
+.links a{color:var(--soft);text-decoration:none;font-size:14px;min-height:44px;display:flex;align-items:center;white-space:nowrap}
+.links a:hover,.links a[aria-current=page]{color:var(--ink)}
+nav .pill{min-height:40px;padding:0 18px;font-size:14px}
+@media(max-width:640px){nav .pill{display:none}.links{gap:0 14px}nav .wrap{min-height:60px}}
+.page{display:none}.page.on{display:block}
+</style>
+<nav aria-label="页面"><div class="wrap">
+  <div class="links"><a href="#home">Archive</a><a href="#eat">Tasting</a><a href="#bar">Bar Notes</a><a href="#trip">Journeys</a></div>
+  <a class="pill" href="#birthday" id="navcd">6.12</a>
+</div></nav>
+
+<!-- ============ HOME ============ -->
+<div class="page" id="p-home">
+
+<style>
+.hero{position:relative;min-height:min(100svh,860px);display:grid;align-items:center}
+.hero .img{position:absolute;top:0;right:0;bottom:0;width:min(58%,820px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+.hero .img img{width:100%;height:100%;object-fit:cover;filter:brightness(.95) contrast(1.05)}
+.hero .img::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 30%)}
+.hero .txt{position:relative;padding-top:110px;padding-bottom:80px}
+.badge{display:inline-block;font-size:12px;font-weight:600;color:#d8d8db;background:#1b1b1e;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-bottom:22px}
+.hero h1{font-size:clamp(52px,8.4vw,104px)}
+.hero .lead{font-size:16px;max-width:23em;margin-top:26px}
+.cta{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;margin-top:34px}
+@media(max-width:700px){.hero{align-items:end}.hero .img{width:100%;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 85%);mask-image:linear-gradient(180deg,#000 30%,transparent 85%)}.hero .txt{padding-top:58svh}}
+</style>
+<header class="hero">
+  <div class="img"><img data-img="hero" alt="入夜时的富士山"></div>
+  <div class="wrap txt">
+    
+    <h1>Kathy’s<br><em class="it">Archive.</em></h1>
+    
+    <div class="cta"><a class="pill" href="#eat">开始翻阅</a><a class="ghost" href="#birthday">距离生日 <b id="cd1">—</b></a></div>
+  </div>
+</header>
+
+<style>
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 40px;margin-bottom:clamp(40px,6vw,72px)}
+.shead h2{font-size:clamp(36px,5vw,56px)}
+.shead .ghost{font-size:13px;letter-spacing:.02em}
+.dinners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+.din:nth-child(2){margin-top:64px}.din:nth-child(3){margin-top:32px}
+.din .frame{aspect-ratio:4/5;position:relative}
+.din .frame img{filter:brightness(.85)}
+.din .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
+.din h3{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.din small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.din button{border:0;background:none;color:var(--soft);font-size:13px;cursor:pointer;min-height:44px;padding:0;white-space:nowrap}
+.din button[aria-pressed=true]{color:var(--sage)}
+@media(max-width:700px){.dinners{grid-template-columns:minmax(0,1fr)}.din:nth-child(n){margin-top:0}.din .frame{aspect-ratio:4/3}}
+</style>
+<section class="sec"><div class="wrap">
+  <div class="shead"><div><h2>Dinner <em class="it">Tables.</em></h2></div><a class="ghost" href="#eat">查看全部吃喝清单 <span class="arrow">↗</span></a></div>
+  <div class="dinners" id="dinners"></div>
+</div></section>
+
+<style>
+.ritual{position:relative;overflow:hidden}
+.ritual .side{position:absolute;left:0;top:0;bottom:0;width:42%;-webkit-mask-image:linear-gradient(90deg,#000 10%,transparent);mask-image:linear-gradient(90deg,#000 10%,transparent);opacity:.55}
+.ritual .side img{width:100%;height:100%;object-fit:cover}
+.rgrid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.rgrid h2{font-size:clamp(40px,5.4vw,64px)}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:20px;padding-bottom:34px}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:21px;top:46px;bottom:4px;width:1px;background:var(--line)}
+.steps .n{width:44px;height:44px;border-radius:50%;background:#18181b;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.steps h3{font-size:21px;font-weight:600;letter-spacing:-.02em;padding-top:8px}
+.steps p{margin:6px 0 0;color:var(--soft);font-size:15px}
+@media(max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.ritual .side{width:100%;height:340px;bottom:auto;-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}.rgrid>div:first-child{padding-top:160px}}
+</style>
+<section class="sec ritual">
+  <div class="side" aria-hidden="true"><img data-img="ritual" alt=""></div>
+  <div class="wrap rgrid">
+    <div><h2>The Ritual<br>of <em class="it">Taste.</em></h2></div>
+    <ol class="steps">
+      <li><span class="n">01</span><div><h3>不吃香菜</h3></div></li>
+      <li><span class="n">02</span><div><h3>吃一点辣</h3></div></li>
+      <li><span class="n">03</span><div><h3>她期待的菜系</h3></div></li>
+      <li><span class="n">04</span><div><h3>甜点要清口</h3></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="shead"><div><h2>Before You <em class="it">Go.</em></h2></div></div>
+  <div class="grid one" data-g="home"></div>
+</div></section>
+
+<style>
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{position:relative;display:block;height:clamp(220px,24vw,260px);border-radius:22px;overflow:hidden;text-decoration:none;color:#fff;background:var(--tile)}
+.tile.w{grid-column:span 2}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72);transition:transform .8s,filter .8s}
+.tile:hover img{transform:scale(1.04);filter:brightness(.85)}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent 55%)}
+.tile .lab{position:absolute;left:22px;right:22px;bottom:18px;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.tile b{font-size:clamp(19px,2vw,22px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.tile small{display:block;font-size:13px;color:#d0d0d3;font-weight:400}
+.tile span{font-size:13px;color:#d0d0d3;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.bento{grid-template-columns:minmax(0,1fr)}.tile.w{grid-column:auto}}
+</style>
+<section class="sec"><div class="wrap">
+  <div class="shead"><div><h2>The <em class="it">Archives.</em></h2></div></div>
+  <div class="bento" id="bento"></div>
+</div></section>
+
+<style>
+.bday{position:relative;border-radius:28px;overflow:hidden;text-align:center;padding:clamp(56px,8vw,96px) 24px}
+.bday>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.38) saturate(.9)}
+.bday::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 60%)}
+.bday>*:not(img){position:relative;z-index:1}
+.bday h2{font-size:clamp(38px,5.6vw,64px)}
+.bday p{color:#d6d6d9;max-width:26em;margin:14px auto 0}
+.bday form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.bday input{width:min(320px,100%);min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(11,11,12,.55);padding:0 20px;font-size:16px}
+.bday input::placeholder{color:#8d8d92}
+.ideas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.ideas span{font-size:14px;border:1px solid rgba(255,255,255,.16);background:rgba(11,11,12,.45);border-radius:999px;padding:5px 14px}
+</style>
+<section class="sec" id="birthday" style="padding-top:0"><div class="wrap">
+  <div class="bday">
+    <img data-img="bday" alt="">
+    <h2>June the <em class="it">Twelfth.</em></h2>
+    
+    <form id="bform"><input id="bidea" maxlength="80" placeholder="写下一个生日惊喜…" aria-label="生日惊喜想法"><button class="pill">记下来 →</button></form>
+    <div class="ideas" id="ideas"></div>
+  </div>
+</div></section>
+</div>
+
+<!-- ============ LIST PAGES ============ -->
+<style>
+.lhead{padding-top:clamp(120px,14vw,170px);padding-bottom:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:32px;align-items:end}
+.lhead h1{font-size:clamp(48px,7vw,88px)}
+.lhead .strip{height:clamp(180px,20vw,240px)}
+.lhead .strip img{filter:brightness(.75)}
+@media(max-width:760px){.lhead{grid-template-columns:minmax(0,1fr)}.lhead .strip{order:-1}}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:24px}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:0 18px;min-height:40px;cursor:pointer;font-size:14px;color:var(--soft)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b0b0c;border-color:var(--ink)}
+.grid{columns:2 340px;column-gap:20px;padding-bottom:40px}
+.grid.one{columns:1;max-width:720px}
+.card{break-inside:avoid;margin:0 0 20px;border-radius:22px;background:var(--tile);border:1px solid var(--line);padding:26px 26px 18px}
+.card .en{font-size:12px;color:var(--dim);font-weight:600}
+.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.card h3{font-size:24px;font-weight:700;letter-spacing:-.025em;margin-top:2px}
+.card .num{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:2px;background:var(--line);margin:16px 0 12px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.note{color:var(--soft);font-size:14px;margin:0 0 10px;padding-left:12px;border-left:1px solid var(--sage)}
+.note p{margin:3px 0}
+ul.items{list-style:none;margin:0;padding:0}
+.items li{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.items label{flex:1;display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:32px;padding-top:1px}
+.items input[type=checkbox]{appearance:none;flex:none;width:20px;height:20px;border:1px solid #5a5a5f;border-radius:50%;margin:3px 0 0;display:grid;place-items:center;cursor:pointer}
+.items input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}
+.items input[type=checkbox]:checked::after{content:"";width:5px;height:9px;border:solid #0b0b0c;border-width:0 2px 2px 0;transform:translate(0,-1px) rotate(45deg)}
+.items input:checked+span{text-decoration:line-through;color:var(--dim)}
+.items .tag{display:block;font-size:13px;color:var(--dim)}
+.del{flex:none;width:32px;height:32px;border:0;background:none;color:var(--dim);border-radius:50%;cursor:pointer;font-size:18px;line-height:1}
+.del:hover,.del:focus-visible{color:var(--ink);background:#1d1d20}
+form.add{display:flex;gap:8px;margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+form.add input{flex:1;font-size:16px;min-height:44px;border:0;background:transparent;padding:0 2px}
+form.add input::placeholder{color:var(--dim)}
+form.add input:focus{outline:none}
+form.add button{flex:none;min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:none;cursor:pointer;font-size:14px}
+form.add button:hover{background:var(--ink);color:#0b0b0c}
+.empty{color:var(--dim);font-size:14px;padding:8px 0}
+</style>
+<div class="page" id="p-eat"><div class="wrap">
+  <div class="lhead"><div><h1>The <em class="it">Tasting</em><br>Notes.</h1><div class="filters"></div></div><div class="strip"><img class="ph" data-img="eat" alt=""></div></div>
+  <div class="grid" data-g="eat"></div>
+</div></div>
+<div class="page" id="p-bar"><div class="wrap">
+  <div class="lhead"><div><h1>Bar <em class="it">Notes.</em></h1><div class="filters"></div></div><div class="strip" data-gal="page-bar" style="cursor:zoom-in"><img class="ph" data-img="bar" alt=""></div></div>
+  <div class="grid one" data-g="bar"></div>
+</div></div>
+<div class="page" id="p-trip"><div class="wrap">
+  <div class="lhead"><div><h1>Journeys<br>&amp; <em class="it">Her.</em></h1><div class="filters"></div></div><div class="strip"><img class="ph" data-img="trip" alt=""></div></div>
+  <div class="grid" data-g="trip"></div>
+</div></div>
+
+<style>
+footer{position:relative;overflow:hidden;border-top:1px solid var(--line);margin-top:40px}
+footer .huge{position:absolute;left:50%;bottom:-.18em;transform:translateX(-50%);font:800 clamp(120px,24vw,340px)/1 "Inter Tight",sans-serif;letter-spacing:-.06em;color:#fff;opacity:.03;white-space:nowrap;pointer-events:none}
+.fgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:36px;padding-block:72px}
+.fgrid .big{font:800 clamp(44px,5vw,60px)/1 "Inter Tight",sans-serif;letter-spacing:-.05em}
+.serif{font:italic 22px/1.2 "Instrument Serif",serif;color:var(--sage);margin-top:8px}
+.fgrid p{color:var(--soft);font-size:14px;max-width:24em}
+.fgrid h4{margin:0 0 14px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
+.fgrid h4::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sage)}
+.fgrid ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fgrid li,.fgrid li a{color:var(--soft);font-size:14px;text-decoration:none}
+.fgrid li a:hover{color:var(--ink)}
+.fgrid button{border:0;background:none;padding:0;color:var(--soft);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:32px;text-align:left}
+@media(max-width:760px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid>div:first-child{grid-column:1/-1}}
+.undo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#0b0b0c;border-radius:999px;padding:6px 6px 6px 20px;display:none;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 32px);font-size:14px}
+.undo.on{display:flex}
+.undo button{border:0;background:#0b0b0c;color:var(--ink);border-radius:999px;min-height:38px;padding:0 16px;cursor:pointer}
+</style>
+<style>
+.items .ph-btn{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;border-radius:999px;padding:3px 10px 3px 3px;min-height:34px;cursor:pointer;color:var(--soft);font-size:13px;white-space:nowrap}
+.items .ph-btn img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.items .ph-btn:hover{color:var(--ink);border-color:#3a3a3f}
+.gal{position:fixed;inset:0;z-index:40;background:#0b0b0c;display:none;grid-template-rows:auto minmax(0,1fr) auto;padding:max(16px,env(safe-area-inset-top)) 0 20px}
+.gal.on{display:grid}
+.ghead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:8px max(5vw,20px) 18px}
+.ghead small{display:block;color:var(--dim);font-size:13px;font-weight:600;margin-bottom:6px}
+.ghead h2{font-size:clamp(32px,5vw,60px);font-weight:800;letter-spacing:-.035em}
+.ghead h2 span{display:inline-block;clip-path:inset(0 100% 0 0);animation:wr .45s cubic-bezier(.65,0,.25,1) forwards}
+.ghead p{margin:8px 0 0;color:var(--soft);font-size:15px}
+.gx{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;font-size:22px;line-height:1}
+.gx:hover{background:var(--ink);color:#0b0b0c}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:0 max(5vw,20px);min-width:0;min-height:0}
+.slide img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:18px;opacity:0;transform:scale(.98);transition:opacity .6s,transform .8s}
+.slide img.in{opacity:1;transform:none}
+.gfoot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(5vw,20px) 0}
+.gnav{display:flex;gap:8px}
+.gnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;font-size:16px}
+.gnav button:hover{background:var(--ink);color:#0b0b0c}
+.gcount{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.thumbs{display:flex;gap:8px;overflow-x:auto;flex:1;justify-content:center}
+.thumbs button{flex:none;width:52px;height:52px;padding:0;border:1px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:none;opacity:.45}
+.thumbs button[aria-current=true]{opacity:1;border-color:var(--ink)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.thumbs{display:none}}
+.din .frame.has{cursor:zoom-in}
+</style>
+<div class="gal" id="gal" role="dialog" aria-modal="true" aria-labelledby="gtitle">
+  <div class="ghead"><div><small id="gen"></small><h2 id="gtitle"></h2><p id="gnote"></p></div><button class="gx" id="gx" aria-label="关闭">×</button></div>
+  <div class="track" id="track"></div>
+  <div class="gfoot"><span class="gcount" id="gcount"></span><div class="thumbs" id="thumbs"></div><div class="gnav"><button id="gprev" aria-label="上一张">←</button><button id="gnext" aria-label="下一张">→</button></div></div>
+</div>
+<footer>
+  <div class="huge" aria-hidden="true">KATHY</div>
+  <div class="wrap fgrid">
+    <div><div class="big">Kathy.</div><div class="serif">Things worth remembering</div></div>
+    <div><h4>Archive</h4><ul><li><a href="#eat">吃喝</a></li><li><a href="#bar">酒吧</a></li><li><a href="#trip">旅行和生日</a></li></ul></div>
+    <div><h4>Wishlist</h4><ul><li>纽约直升飞机</li><li>日本</li><li>尼亚加拉烟花</li></ul></div>
+    <div><h4>Notes</h4><ul><li>勾选只保存在这台设备</li><li><button id="reset">恢复成最初的清单</button></li></ul></div>
+  </div>
+</footer>
+<div class="undo" id="undo" role="status"><span id="undoTxt"></span><button id="undoBtn">撤销</button></div>
+
+<script>
+{
+/* 配图：收到新照片后在这里换文件名 */
+const IMG={hero:"img/hero.jpg",ritual:"img/ritual.jpg",bday:"img/bday.jpg",eat:"img/eat.jpg",bar:"img/bar.jpg",trip:"img/trip.jpg",
+  d0:"img/d0.jpg",d1:"img/d1.jpg",d2:"img/d2.jpg",t_eat:"img/eat.jpg",t_bar:"img/t_bar.jpg",t_trip:"img/japan.jpg",t_acnh:"img/t_acnh.jpg",t_kcal:"img/t_kcal.jpg"};
+const POS={hero:"58% 50%",ritual:"55% 50%",bday:"50% 40%",eat:"50% 55%",bar:"45% 45%",trip:"50% 60%",d0:"50% 55%",d1:"50% 40%",d2:"50% 50%",t_eat:"40% 50%",t_bar:"40% 60%",t_trip:"50% 45%",t_acnh:"55% 45%",t_kcal:"50% 45%"};
+
+const S=[
+ {id:"chef",g:"eat",en:"The Chef’s Notes",name:"蓝带大厨系列",notes:["预期：墨西哥菜、意大利菜、西班牙菜、江浙 + 广东","甜点配清口、饱腹感小的","考虑热量搭配"],items:["不吃香菜","吃一点辣"]},
+ {id:"kcal",g:"eat",en:"Sweet Bombs",name:"热量炸弹系列",items:["低卡零食可以多留心","一定让她尝尝那个韩国小蛋糕"]},
+ {id:"fruit",g:"eat",en:"Fruit & Matcha",name:"水果系列",items:["葡萄","莓果类","抹茶"]},
+ {id:"dinner",g:"eat",en:"Dinner Tables",name:"晚饭餐厅系列",items:["古堡餐厅","Kathleen’s Waitan","Jean-Georges"]},
+ {id:"bar",g:"bar",en:"Bar Notes",name:"调酒师系列",notes:["约酒前先想想她在吃的药，药和酒别一起"],
+  items:[["COA","首选，提早 45 分钟上小程序拿号"],["Paal","电话预约"],["Botanic","备选，环境太吵"],["Speak Low","出片 + 调酒表演"],["狗狗酒吧","名字忘了，要查一下"],["外滩酒吧","看气温，圣诞大概率不行"]]},
+ {id:"remind",g:"home",en:"Before You Go",name:"给我的提醒",items:[["带一条披肩或外套","她不太喜欢穿很多衣服出门"],["包里放几块巧克力","她不常吃饭，防止低血糖"]]},
+ {id:"trip",g:"trip",en:"Journeys",name:"一起去看看",items:["纽约直升飞机","日本！","多伦多尼亚加拉万豪看烟花"]},
+ {id:"bday",g:"trip",en:"June 12",name:"生日 6.12",items:[]},
+ {id:"acnh",g:"trip",en:"Little Friends",name:"动物之森系列",items:["没有毛发过敏","和我一样喜欢小狗","也许还有别的小动物，慢慢加"]}
+];
+const PH={"bar-0":["img/t_bar.jpg","img/coa2.jpg"],"bar-1":["img/paal.jpg"],"bar-2":["img/botanic.jpg"],"bar-3":["img/sl1.jpg","img/sl2.jpg","img/sl3.jpg"],"page-bar":["img/bar.jpg","img/misc.jpg"],"dinner-0":["img/d0.jpg"],"dinner-2":["img/d2.jpg"],"trip-0":["img/trip.jpg"],
+  "trip-1":["img/hero.jpg","img/japan.jpg","img/bday.jpg","img/j_fuji.jpg","img/j_shibuya.jpg","img/j_shrine.jpg"],"acnh-1":["img/t_acnh.jpg","img/pets.jpg"]};
+const DIN_SUB=["像住进城堡的一顿晚饭","外滩边的晚餐","外滩三号的法式晚餐"];
+const TILES=[["t_eat","w","#eat","The Tasting Notes","吃喝 · 口味、甜点、水果、餐厅",["chef","kcal","fruit","dinner"]],["t_bar","","#bar","Bar Notes","酒吧 · 六家备选",["bar"]],["t_trip","","#trip","Journeys","纽约 · 日本 · 尼亚加拉",["trip"]],["t_kcal","","#eat","Sweet Bombs","低卡零食和韩国小蛋糕",["kcal"]],["t_acnh","","#trip","Little Friends","小狗和别的小动物",["acnh"]]];
+
+const KEY="kathy-memo-v1";
+const base=()=>S.map(s=>({id:s.id,items:s.items.map((x,i)=>{const a=Array.isArray(x)?x:[x,""];return{id:s.id+"-"+i,t:a[0],tag:a[1],done:false}})}));
+let st;try{st=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){st=null}
+if(!st||!Array.isArray(st.lists))st={lists:base(),n:0};
+for(const s of S){if(!st.lists.find(l=>l.id===s.id))st.lists.push(base().find(l=>l.id===s.id))}
+for(const l of st.lists)for(const i of l.items)if(i.t==="Saint Kaitleen")i.t="Kathleen’s Waitan";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L=id=>st.lists.find(l=>l.id===id);
+const cnt=ids=>{let d=0,t=0;for(const id of ids){const it=L(id).items;t+=it.length;d+=it.filter(i=>i.done).length}return d+"/"+t};
+let filter="all",last=null,tm=0;
+const FL=[["all","全部"],["todo","还没做的"],["done","已完成"]];
+
+function card(s){
+  const its=L(s.id).items,d=its.filter(i=>i.done).length;
+  const shown=its.filter(i=>filter==="all"||(filter==="done"?i.done:!i.done));
+  const pct=its.length?Math.round(d/its.length*100):0;
+  return `<section class="card" aria-labelledby="h-${s.id}">
+    <div class="en">${s.en}</div>
+    <div class="row"><h3 id="h-${s.id}">${s.name}</h3><span class="num">${d}/${its.length}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    ${s.notes?`<div class="note">${s.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
+    <ul class="items">${shown.map(i=>`<li><label><input type="checkbox" data-l="${s.id}" data-i="${esc(i.id)}" ${i.done?"checked":""}><span>${esc(i.t)}${i.tag?`<span class="tag">${esc(i.tag)}</span>`:""}</span></label>${PH[i.id]?`<button class="ph-btn" data-gal="${esc(i.id)}" aria-label="查看 ${esc(i.t)} 的照片"><img src="${PH[i.id][0]}" alt="">${PH[i.id].length}</button>`:""}<button class="del" data-l="${s.id}" data-d="${esc(i.id)}" aria-label="删除 ${esc(i.t)}">×</button></li>`).join("")}</ul>
+    ${shown.length?"":`<div class="empty">${its.length?"这里没有符合筛选的条目":s.id==="bday"?"生日惊喜还没想好，先写下第一条吧":"还空着，加一条吧"}</div>`}
+    <form class="add" data-l="${s.id}"><input id="add-${s.id}" placeholder="再加一条…" aria-label="给${s.name}添加条目" maxlength="80"><button>添加</button></form>
+  </section>`;
+}
+const img=(k,cls,alt)=>`<img class="${cls||""}" src="${IMG[k]}" style="object-position:${POS[k]||"50% 50%"}" alt="${alt||""}" loading="lazy">`;
+function render(){
+  for(const g of document.querySelectorAll(".grid"))g.innerHTML=S.filter(s=>s.g===g.dataset.g).map(card).join("");
+  for(const f of document.querySelectorAll(".filters"))f.innerHTML=FL.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${t}</button>`).join("");
+  document.getElementById("dinners").innerHTML=L("dinner").items.slice(0,3).map((it,i)=>`<article class="din"><div class="frame${PH[it.id]?" has":""}" data-gal="${PH[it.id]?esc(it.id):""}">${img("d"+i,"ph")}</div><div class="meta"><div><h3>${esc(it.t)}</h3></div><button data-din="${esc(it.id)}" aria-pressed="${it.done}">${it.done?"已经去过 ✓":"还没去"}</button></div></article>`).join("");
+  document.getElementById("bento").innerHTML=TILES.map(([k,w,h,en,zh,ids])=>`<a class="tile ${w}" href="${h}">${img(k)}<div class="lab"><div><b>${en}</b></div><span>${cnt(ids)}</span></div></a>`).join("");
+  document.getElementById("ideas").innerHTML=L("bday").items.map(i=>`<span>${esc(i.t)}</span>`).join("");
+}
+for(const el of document.querySelectorAll("img[data-img]")){const k=el.dataset.img;el.src=IMG[k];if(POS[k])el.style.objectPosition=POS[k]}
+
+document.addEventListener("change",e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.i)return;
+  const it=L(t.dataset.l).items.find(i=>i.id===t.dataset.i);if(it){it.done=t.checked;save();render()}
+});
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-gal]");if(g&&PH[g.dataset.gal]){openGal(g.dataset.gal,g);return}
+  const c=e.target.closest(".chip");if(c){filter=c.dataset.f;render();return}
+  const dn=e.target.closest("[data-din]");if(dn){const it=L("dinner").items.find(i=>i.id===dn.dataset.din);if(it){it.done=!it.done;save();render()}return}
+  const b=e.target.closest(".del");if(!b)return;
+  const l=L(b.dataset.l),k=l.items.findIndex(i=>i.id===b.dataset.d);if(k<0)return;
+  last={l:l.id,k,it:l.items[k]};l.items.splice(k,1);save();render();
+  document.getElementById("undoTxt").textContent="已删除「"+last.it.t+"」";
+  const u=document.getElementById("undo");u.classList.add("on");clearTimeout(tm);tm=setTimeout(()=>u.classList.remove("on"),6000);
+});
+const addTo=(lid,v)=>{st.n=(st.n||0)+1;L(lid).items.push({id:lid+"-u"+st.n,t:v,tag:"",done:false});save();render()};
+document.addEventListener("submit",e=>{
+  const f=e.target;e.preventDefault();
+  if(f.id==="bform"){const i=document.getElementById("bidea"),v=i.value.trim();if(v){addTo("bday",v);i.value=""}return}
+  if(!f.classList.contains("add"))return;
+  const v=f.querySelector("input").value.trim();if(!v)return;addTo(f.dataset.l,v);
+  const n=document.getElementById("add-"+f.dataset.l);if(n)n.focus();
+});
+document.getElementById("undoBtn").addEventListener("click",()=>{
+  if(!last)return;L(last.l).items.splice(last.k,0,last.it);last=null;save();render();document.getElementById("undo").classList.remove("on");
+});
+let armed=false;
+document.getElementById("reset").addEventListener("click",ev=>{
+  const b=ev.currentTarget;
+  if(!armed){armed=true;b.textContent="再点一次确认恢复";setTimeout(()=>{armed=false;b.textContent="恢复成最初的清单"},4000);return}
+  armed=false;b.textContent="恢复成最初的清单";st={lists:base(),n:0};save();render();
+});
+
+const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+let bd=new Date(today.getFullYear(),5,12);if(bd<today)bd=new Date(today.getFullYear()+1,5,12);
+const days=Math.round((bd-today)/864e5),dtxt=days===0?"就是今天":days+" 天";
+document.getElementById("cd1").textContent=dtxt;
+document.getElementById("navcd").textContent="6.12 · "+dtxt;
+
+const PAGES=["home","eat","bar","trip"];
+const LABEL={home:["Kathy’s Archive",""],eat:["Tasting Notes",""],bar:["Bar Notes",""],trip:["Journeys",""]};
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const loader=document.getElementById("loader");let cur=null,lt=0;
+function write(p,first){
+  if(still){loader.classList.add("off");return}
+  const [t,sub]=LABEL[p];
+  document.getElementById("lw").innerHTML=[...t].map((c,i)=>`<span style="animation-delay:${(first?.25:.05)+i*.075}s">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
+  const ls=document.getElementById("lsub");ls.textContent=sub;ls.style.animationDelay=(t.length*.075+.2)+"s";ls.style.animation="none";void ls.offsetWidth;ls.style.animation="";
+  loader.classList.remove("off");clearTimeout(lt);
+  lt=setTimeout(()=>loader.classList.add("off"),t.length*75+(first?1300:900));
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h==="birthday"){show("home");document.getElementById("birthday").scrollIntoView();return}
+  show(PAGES.includes(h)?h:"home");window.scrollTo(0,0);
+}
+function show(p){
+  if(p!==cur){write(p,cur===null);cur=p}
+  for(const k of PAGES)document.getElementById("p-"+k).classList.toggle("on",k===p);
+  for(const a of document.querySelectorAll(".links a")){if(a.getAttribute("href")==="#"+p)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+}
+
+/* gallery */
+const gal=document.getElementById("gal"),track=document.getElementById("track");let gi=0,gn=0,gback=null;
+function findItem(id){for(const s of S){const it=L(s.id).items.find(i=>i.id===id);if(it)return[s,it]}return[]}
+function openGal(id,from){
+  let [s,it]=findItem(id);if(!it&&id==="page-bar"){s={en:"Bar Notes",name:"调酒师系列"};it={t:"Bar Notes",tag:""}}if(!it)return;const ph=PH[id];gn=ph.length;gi=0;gback=from;
+  document.getElementById("gen").textContent=s.en+" · "+s.name;
+  document.getElementById("gtitle").innerHTML=[...it.t].map((c,k)=>`<span style="animation-delay:${.05+k*.06}s">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
+  document.getElementById("gnote").textContent=it.tag||"";
+  track.innerHTML=ph.map((u,k)=>`<div class="slide"><img src="${u}" alt="${esc(it.t)} 照片 ${k+1}" onload="this.classList.add('in')"></div>`).join("");
+  document.getElementById("thumbs").innerHTML=gn>1?ph.map((u,k)=>`<button data-k="${k}" aria-label="第 ${k+1} 张"><img src="${u}" alt=""></button>`).join(""):"";
+  document.querySelector(".gnav").style.visibility=gn>1?"":"hidden";
+  gal.classList.add("on");document.body.style.overflow="hidden";track.scrollLeft=0;upd();document.getElementById("gx").focus();
+}
+function upd(){document.getElementById("gcount").textContent=(gi+1)+" / "+gn;for(const b of document.querySelectorAll("#thumbs button"))b.setAttribute("aria-current",b.dataset.k==gi)}
+function go(k){gi=Math.max(0,Math.min(gn-1,k));track.children[gi]?.scrollIntoView({behavior:still?"auto":"smooth",block:"nearest",inline:"center"});upd()}
+function closeGal(){gal.classList.remove("on");document.body.style.overflow="";if(gback&&gback.focus)gback.focus()}
+document.getElementById("gx").addEventListener("click",closeGal);
+document.getElementById("gprev").addEventListener("click",()=>go(gi-1));
+document.getElementById("gnext").addEventListener("click",()=>go(gi+1));
+document.getElementById("thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.k)});
+track.addEventListener("scroll",()=>{const k=Math.round(track.scrollLeft/track.clientWidth);if(k!==gi){gi=k;upd()}},{passive:true});
+addEventListener("keydown",e=>{if(!gal.classList.contains("on"))return;if(e.key==="Escape")closeGal();if(e.key==="ArrowRight")go(gi+1);if(e.key==="ArrowLeft")go(gi-1)});
+addEventListener("hashchange",()=>{closeGal();route()});
+render();route();
+}
+</script>
+</body>
+</html>
